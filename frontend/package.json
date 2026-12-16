@@ -16,7 +16,6 @@
     "postinstall": "quasar prepare --silent"
   },
   "dependencies": {
-    "@capacitor/core": "^8.7.1",
     "@quasar/extras": "^2.1.0",
     "axios": "^1.22.0",
     "pinia": "^4.0.2",

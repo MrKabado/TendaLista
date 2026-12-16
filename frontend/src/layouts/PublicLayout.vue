@@ -38,7 +38,7 @@
 </template>
 
 <script setup lang="ts">
-import { Capacitor } from '@capacitor/core';
+import { Platform } from 'quasar';
 
-const isNativeApp = Capacitor.isNativePlatform();
+const isNativeApp = Platform.is.capacitor;
 </script>

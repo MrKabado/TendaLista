@@ -144,7 +144,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
-import { Capacitor } from '@capacitor/core';
+import { Platform } from 'quasar';
 import AvailabilityBadge from '@/components/common/AvailabilityBadge.vue';
 import { catalogService } from '@/services/catalog.service';
 import type { Category, Product } from '@/types/models';
@@ -157,7 +157,7 @@ const products = ref<Product[]>([]);
 const loading = ref(true);
 const error = ref('');
 const storeName = ref('TendaLista Store');
-const isNativeApp = Capacitor.isNativePlatform();
+const isNativeApp = Platform.is.capacitor;
 const androidAppUrl = import.meta.env.DEV
   ? 'https://tenda-lista.vercel.app/downloads/tendalista.apk'
   : '/downloads/tendalista.apk';
