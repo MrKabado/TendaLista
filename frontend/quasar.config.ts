@@ -4,7 +4,7 @@
 import { defineConfig } from '#q-app';
 import { loadEnv } from 'vite';
 
-function validateProductionApiBaseUrl() {
+function getProductionApiBaseUrl() {
   const apiBaseUrl =
     process.env.VITE_API_BASE_URL?.trim() ||
     loadEnv('production', process.cwd(), 'VITE_').VITE_API_BASE_URL?.trim();
@@ -29,6 +29,7 @@ function validateProductionApiBaseUrl() {
       'VITE_API_BASE_URL must use HTTPS, end in /api, and cannot point to localhost.',
     );
   }
+  return apiBaseUrl;
 }
 
 export default defineConfig((ctx) => {
@@ -83,8 +84,14 @@ export default defineConfig((ctx) => {
       // minify: false,
       // distDir
 
-      extendViteConf() {
-        if (ctx.prod) validateProductionApiBaseUrl();
+      extendViteConf(viteConf) {
+        if (ctx.prod) {
+          const apiBaseUrl = getProductionApiBaseUrl();
+          viteConf.define = {
+            ...viteConf.define,
+            'import.meta.env.VITE_API_BASE_URL': JSON.stringify(apiBaseUrl),
+          };
+        }
       },
       // viteVuePluginOptions: {},
 
