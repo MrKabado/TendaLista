@@ -11,10 +11,12 @@
     "lint:check": "prettier \"**/*.{js,ts,vue,css,scss,html,md,json}\" --ignore-path .gitignore && eslint -c ./eslint.config.js \"./src*/**/*.{ts,js,cjs,mjs,vue}\"",
     "dev": "quasar dev",
     "build": "quasar build",
+    "build:vercel": "npm run build && node scripts/copy-app-download.mjs",
     "typecheck": "vue-tsc --noEmit",
     "postinstall": "quasar prepare --silent"
   },
   "dependencies": {
+    "@capacitor/core": "^8.7.1",
     "@quasar/extras": "^2.1.0",
     "axios": "^1.22.0",
     "pinia": "^4.0.2",

@@ -1,35 +1,49 @@
 <template>
-  <q-page class="q-pa-md q-pa-lg-xl">
+  <q-page class="catalog-page">
     <div class="catalog-header q-mb-md">
       <div>
-        <div class="text-h5 text-weight-bold">{{ storeName }}</div>
-        <div class="page-description">Browse products and current prices</div>
+        <div class="catalog-kicker">Store catalog</div>
+        <h1 class="catalog-title">{{ storeName }}</h1>
+        <p class="catalog-description">Browse products and current prices</p>
       </div>
     </div>
 
-    <div class="row q-col-gutter-md q-mb-md">
-      <div class="col-12 col-md-7">
-        <q-input v-model="search" outlined dense clearable placeholder="Search products">
-          <template #prepend><q-icon name="search" /></template>
-        </q-input>
-      </div>
-      <div class="col-12 col-md-5">
-        <q-select
-          v-model="categoryId"
-          outlined
-          dense
-          emit-value
-          map-options
-          :options="categoryOptions"
-          label="All categories"
-        />
-      </div>
+    <div class="catalog-filters">
+      <q-input
+        v-model="search"
+        class="catalog-filter"
+        outlined
+        dense
+        clearable
+        placeholder="Search products"
+        aria-label="Search products"
+      >
+        <template #prepend><q-icon name="search" /></template>
+      </q-input>
+      <q-select
+        v-model="categoryId"
+        class="catalog-filter"
+        outlined
+        dense
+        emit-value
+        map-options
+        :options="categoryOptions"
+        label="All categories"
+      />
     </div>
 
     <div v-if="loading" class="row justify-center q-py-xl">
-      <q-spinner-dots size="48px" color="primary" />
+      <div class="column items-center q-gutter-sm">
+        <q-spinner-dots size="40px" color="primary" />
+        <span class="text-caption text-grey-7">Loading products...</span>
+      </div>
     </div>
-    <q-banner v-else-if="error" class="bg-negative text-white q-mb-md">{{ error }}</q-banner>
+    <q-banner v-else-if="error" class="bg-negative text-white q-mb-md">
+      {{ error }}
+      <template #action>
+        <q-btn flat color="white" label="Retry" @click="loadCatalog" />
+      </template>
+    </q-banner>
     <q-card
       v-else-if="filteredProducts.length === 0"
       flat
@@ -99,13 +113,38 @@
       v-if="!loading && !error && pagination.total > 0"
       class="text-caption text-grey-7 q-mt-sm text-center"
     >
-      {{ pagination.total }} products
+      {{ pagination.total }} {{ pagination.total === 1 ? 'product' : 'products' }}
     </div>
+
+    <section v-if="!isNativeApp" id="download-app" class="app-download-section">
+      <q-card flat bordered class="app-download-card">
+        <div class="app-download-card__intro">
+          <div class="app-download-card__icon">
+            <q-icon name="phone_android" size="26px" />
+          </div>
+          <div>
+            <div class="app-download-card__eyebrow">ANDROID APP · TEST BUILD</div>
+            <h2 class="app-download-card__title">TendaLista on your phone</h2>
+            <p class="app-download-card__description">
+              Keep the store catalog close and check prices wherever you are.
+            </p>
+          </div>
+        </div>
+        <a class="app-download-button" :href="androidAppUrl" download="TendaLista.apk">
+          <q-icon name="download" size="18px" />
+          Download Android app
+        </a>
+        <div class="app-download-card__note">
+          Android APK · Testing version · Allow installs from your browser when prompted
+        </div>
+      </q-card>
+    </section>
   </q-page>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
+import { Capacitor } from '@capacitor/core';
 import AvailabilityBadge from '@/components/common/AvailabilityBadge.vue';
 import { catalogService } from '@/services/catalog.service';
 import type { Category, Product } from '@/types/models';
@@ -118,6 +157,10 @@ const products = ref<Product[]>([]);
 const loading = ref(true);
 const error = ref('');
 const storeName = ref('TendaLista Store');
+const isNativeApp = Capacitor.isNativePlatform();
+const androidAppUrl = import.meta.env.DEV
+  ? 'https://tenda-lista.vercel.app/downloads/tendalista.apk'
+  : '/downloads/tendalista.apk';
 const pagination = ref({ page: 1, limit: 20, total: 0, totalPages: 1 });
 const columns = [
   { name: 'name', label: 'Product', field: 'name', align: 'left' as const },

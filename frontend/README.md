@@ -25,7 +25,7 @@ For a production Capacitor/Android build, set the same value in `frontend/.env.p
 
 To test the local web frontend against a deployed Render API, keep `frontend/.env` pointed at `http://localhost:9000` only as the browser origin, set its `VITE_API_BASE_URL` to `https://your-api-service.onrender.com/api`, and set the Render API's `FRONTEND_ORIGIN` to exactly `http://localhost:9000`. This loopback CORS allowance is for local development; replace it with the deployed HTTPS frontend origin before public launch.
 
-`vercel.json` configures the SPA build output and history-mode route fallback. Set the Vercel project root directory to `frontend`.
+`vercel.json` configures the SPA build output, history-mode route fallback, and `npm run build:vercel`. The Vercel build copies `downloads/tendalista.apk` into the static output at `/downloads/tendalista.apk`. The current APK is a debug/testing build, not a production-signed release. Set the Vercel project root directory to `frontend`.
 
 ## Commands
 
@@ -34,6 +34,7 @@ To test the local web frontend against a deployed Render API, keep `frontend/.en
 - `npm run lint:check` - check formatting and ESLint
 - `npm run lint` - format and automatically fix lint issues
 - `npm run build` - create a production SPA build
+- `npm run build:vercel` - build the SPA and include the Android APK download
 
 ## Routes
 
