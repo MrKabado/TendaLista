@@ -17,7 +17,7 @@
     "prisma:seed:update": "tsx prisma/seed.ts --update-existing"
   },
   "engines": {
-    "node": ">=20.19"
+    "node": ">=22.12 <27"
   },
   "overrides": {
     "@prisma/config": {

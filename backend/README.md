@@ -4,7 +4,7 @@ Express, TypeScript, Prisma 7, and PostgreSQL/Neon API for TendaLista. For full-
 
 ## Local setup
 
-Requires npm and a Node.js release supported by the frontend (`22.12+` within the 22.x line, `24.x`, or `26+`).
+Requires npm and Node.js `22.12+` within the 22.x line, 24.x, or 26.x.
 
 ```powershell
 npm ci
@@ -36,7 +36,7 @@ Do not configure the seed command as an automatic deployment step. Remove tempor
 
 ## Production
 
-Use the pooled URL for `DATABASE_URL`, the direct URL for `DIRECT_URL`, and set production `FRONTEND_ORIGIN` to the exact HTTPS frontend origin. Production startup rejects missing direct database URLs and insecure/local frontend origins. The Render blueprint configures `prisma migrate deploy` as its pre-deploy command; do not use `prisma migrate dev` or reset on production.
+Use the pooled URL for `DATABASE_URL`, the direct URL for `DIRECT_URL`, and set production `FRONTEND_ORIGIN` to the exact HTTPS frontend origin. Production startup rejects missing direct database URLs and insecure/local frontend origins. The Render blueprint installs dev dependencies for the TypeScript/Prisma build, then configures `prisma migrate deploy` as its pre-deploy command; do not use `prisma migrate dev` or reset on production. Render pre-deploy commands require a paid web service; on a free plan, arrange a separate, verified migration step before starting the API.
 
 `GET /api/health` checks the database connection. The API binds to `0.0.0.0` and the host-provided `PORT`, supports graceful shutdown, returns generic server errors, and rate-limits unsuccessful login attempts.
 

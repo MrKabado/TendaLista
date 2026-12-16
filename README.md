@@ -11,7 +11,7 @@ TendaLista is a product and price management system for a sari-sari store. It in
 
 ## Requirements
 
-- Node.js 22.12+ within the 22.x line, 24.x, or 26+ (use a version supported by `frontend/package.json`)
+- Node.js 22.12+ within the 22.x line, 24.x, or 26.x (use a version supported by both package manifests)
 - npm
 - PostgreSQL/Neon database for backend development
 
@@ -54,7 +54,7 @@ Review [DEPLOYMENT_READINESS.md](./DEPLOYMENT_READINESS.md) and follow the check
 ### Database and API (Render)
 
 1. Create a Neon PostgreSQL database and retain a backup/recovery option before applying migrations.
-2. Create a Render web service from `render.yaml` (or configure the same settings manually). The service root is `backend`; use the build, pre-deploy, start, and health-check commands from that file.
+2. Create a Render web service from `render.yaml` (or configure the same settings manually). The service root is `backend`; use the build, pre-deploy, start, and health-check commands from that file. The build explicitly installs development tools required for Prisma generation and TypeScript compilation. The automatic pre-deploy migration requires a paid Render web service; for a free service, arrange and verify a separate migration step before starting the API.
 3. Configure `DATABASE_URL` with Neon’s pooled connection string, `DIRECT_URL` with its direct/unpooled connection string, `JWT_SECRET` with a unique random secret of at least 32 characters, `ADMIN_EMAIL`, and `FRONTEND_ORIGIN` with the exact deployed HTTPS frontend origin. Render assigns `PORT`.
 4. Verify the migration status and review the pending migration SQL before production release. The configured pre-deploy step runs `npm run prisma:deploy` (`prisma migrate deploy`), never `migrate dev` or a database reset.
 5. On first setup only, temporarily set `ADMIN_NAME` and `ADMIN_PASSWORD` on the API service and run `npm run prisma:seed` once after migrations. The seed creates the configured administrator if absent; if that email already exists it makes no changes. Remove the temporary password environment variable after setup.
