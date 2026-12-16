@@ -36,7 +36,7 @@ Do not configure the seed command as an automatic deployment step. Remove tempor
 
 ## Production
 
-Use the pooled URL for `DATABASE_URL`, the direct URL for `DIRECT_URL`, and set production `FRONTEND_ORIGIN` to the exact HTTPS frontend origin. Production startup rejects missing direct database URLs and insecure/local frontend origins. The Render blueprint installs dev dependencies for the TypeScript/Prisma build, then configures `prisma migrate deploy` as its pre-deploy command; do not use `prisma migrate dev` or reset on production. Render pre-deploy commands require a paid web service; on a free plan, arrange a separate, verified migration step before starting the API.
+Use the pooled URL for `DATABASE_URL`, the direct URL for `DIRECT_URL`, and set `FRONTEND_ORIGIN` to the exact HTTPS frontend origin. For local frontend testing only, production configuration also permits exact HTTP loopback origins such as `http://localhost:9000`; do not leave these in place for a public frontend. Production startup still rejects other insecure origins and missing direct database URLs. The Render blueprint installs dev dependencies for the TypeScript/Prisma build, then configures `prisma migrate deploy` as its pre-deploy command; do not use `prisma migrate dev` or reset on production. Render pre-deploy commands require a paid web service; on a free plan, arrange a separate, verified migration step before starting the API.
 
 `GET /api/health` checks the database connection. The API binds to `0.0.0.0` and the host-provided `PORT`, supports graceful shutdown, returns generic server errors, and rate-limits unsuccessful login attempts.
 

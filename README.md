@@ -67,7 +67,7 @@ For intentional password/name rotation on an existing admin account, update the 
 1. Import the repository into Vercel and set the project root to `frontend`.
 2. Configure `VITE_API_BASE_URL` as the deployed API URL ending in `/api`, e.g. `https://your-api-service.onrender.com/api`.
 3. Deploy the SPA. `frontend/vercel.json` sets the build/output paths and history-mode rewrite.
-4. Set the API’s `FRONTEND_ORIGIN` to the exact Vercel origin (no path or trailing slash), then redeploy/restart the API.
+4. Set the API’s `FRONTEND_ORIGIN` to the exact Vercel origin (no path or trailing slash), then redeploy/restart the API. For local web testing before the frontend is deployed, the API can temporarily allow `http://localhost:9000`; replace it with the HTTPS frontend origin before public launch.
 
 The frontend embeds `VITE_API_BASE_URL` at build time; a production build does not fall back to localhost. Add any custom domain to both the Vercel project and the API origin allow-list.
 

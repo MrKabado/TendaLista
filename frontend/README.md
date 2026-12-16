@@ -23,6 +23,8 @@ For production, set `VITE_API_BASE_URL` in the Vercel project before building. I
 
 For a production Capacitor/Android build, set the same value in `frontend/.env.production` or in the build environment. Copy `.env.production.example` and replace the example with the deployed API URL. Do not use `localhost`: on Android it refers to the device, not the development computer. The Quasar config check runs during Vite builds, not during setup commands such as `quasar mode add`.
 
+To test the local web frontend against a deployed Render API, keep `frontend/.env` pointed at `http://localhost:9000` only as the browser origin, set its `VITE_API_BASE_URL` to `https://your-api-service.onrender.com/api`, and set the Render API's `FRONTEND_ORIGIN` to exactly `http://localhost:9000`. This loopback CORS allowance is for local development; replace it with the deployed HTTPS frontend origin before public launch.
+
 `vercel.json` configures the SPA build output and history-mode route fallback. Set the Vercel project root directory to `frontend`.
 
 ## Commands

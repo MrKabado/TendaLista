@@ -53,15 +53,20 @@ const envSchema = z
         continue;
       }
 
+      const isLoopback = ["localhost", "127.0.0.1", "[::1]"].includes(
+        parsed.hostname,
+      );
+      const isLocalHttpOrigin = parsed.protocol === "http:" && isLoopback;
+
       if (
-        parsed.protocol !== "https:" ||
-        parsed.origin !== origin ||
-        ["localhost", "127.0.0.1", "::1"].includes(parsed.hostname)
+        (parsed.protocol !== "https:" && !isLocalHttpOrigin) ||
+        parsed.origin !== origin
       ) {
         ctx.addIssue({
           code: "custom",
           path: ["FRONTEND_ORIGIN"],
-          message: "production origins must be exact HTTPS origins",
+          message:
+            "origins must be exact HTTPS origins; only loopback HTTP origins are allowed for local development",
         });
       }
     }

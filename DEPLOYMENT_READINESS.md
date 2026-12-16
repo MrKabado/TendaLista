@@ -20,7 +20,7 @@ This report records the initial inspection and subsequent code preparation. The 
 ### Production configuration
 
 - Addressed: frontend API configuration has a development-only localhost default and requires `VITE_API_BASE_URL` in production.
-- Addressed: production backend configuration requires `DIRECT_URL` and exact HTTPS `FRONTEND_ORIGIN` values; CORS continues exact-match allow-listing.
+- Addressed: production backend configuration requires `DIRECT_URL` and exact `FRONTEND_ORIGIN` values; CORS remains exact-match allow-listed. HTTP is allowed only for explicit loopback origins such as localhost to support local frontend testing.
 - Addressed: added Vercel SPA routing/build configuration and a Render API blueprint.
 - Addressed: the Render build explicitly includes development dependencies needed by Prisma generation and TypeScript compilation, even with `NODE_ENV=production`; the backend Node engine range is bounded to supported majors.
 
