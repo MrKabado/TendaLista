@@ -2,7 +2,7 @@
   <q-page class="q-pa-md q-pa-lg-lg">
     <div class="row items-center justify-between q-mb-md">
       <div>
-        <div class="text-h5 text-weight-bold">Products</div>
+        <div class="text-h5 text-weight-bold admin-page-title">Products</div>
         <div class="page-description">Manage store products and prices.</div>
       </div>
       <q-btn unelevated color="primary" icon="add" label="Add Product" @click="openForm()" />
@@ -43,9 +43,10 @@
     <q-banner v-else-if="error && !loaded" class="bg-negative text-white q-mb-md">{{
       error
     }}</q-banner>
-    <q-card v-else flat bordered>
+    <q-card v-else flat bordered class="admin-list-card">
       <q-banner v-if="error" class="bg-negative text-white">{{ error }}</q-banner>
       <q-table
+        class="admin-list-table admin-list-table--products"
         :rows="filteredProducts"
         :columns="columns"
         :visible-columns="visibleColumns"
@@ -56,6 +57,9 @@
         :rows-per-page-options="[10, 25, 50]"
         @request="onTableRequest"
       >
+        <template #top-right>
+          <q-toggle v-model="showDescriptions" dense label="Show descriptions" />
+        </template>
         <template #body-cell-name="props">
           <q-td :props="props">
             <span class="admin-product-name">{{ props.row.name }}</span>
@@ -63,6 +67,11 @@
               <span>{{ props.row.category.name }}</span>
               <AvailabilityBadge class="lt-sm" :available="props.row.isAvailable" />
             </div>
+          </q-td>
+        </template>
+        <template #body-cell-description="props">
+          <q-td :props="props">
+            <div class="admin-list-description">{{ props.row.description || '—' }}</div>
           </q-td>
         </template>
         <template #body-cell-category="props">
@@ -184,7 +193,13 @@
               label="Category"
               :rules="[(v) => !!v || 'Required']"
             />
+            <q-toggle
+              :model-value="showDescriptionInput"
+              label="Add description"
+              @update:model-value="setDescriptionInputEnabled"
+            />
             <q-input
+              v-if="showDescriptionInput"
               v-model="form.description"
               outlined
               type="textarea"
@@ -202,7 +217,15 @@
                 priceRule,
               ]"
             />
-            <q-toggle v-model="form.isAvailable" label="Available" />
+            <div class="availability-setting">
+              <div>
+                <div class="availability-setting__title">Availability</div>
+                <div class="availability-setting__description">
+                  Let customers know this product is in stock.
+                </div>
+              </div>
+              <q-toggle v-model="form.isAvailable" aria-label="Available" />
+            </div>
           </q-card-section>
           <q-card-actions class="app-dialog__actions" align="right">
             <q-btn outline label="Cancel" v-close-popup :disable="submittingSave" />
@@ -344,7 +367,9 @@ const submittingPrice = ref(false);
 const search = ref('');
 const categoryFilter = ref<string | null>(null);
 const availabilityFilter = ref<string>('all');
+const showDescriptions = ref(false);
 const formOpen = ref(false);
+const showDescriptionInput = ref(false);
 const editing = ref<Product | null>(null);
 const priceOpen = ref(false);
 const priceProduct = ref<Product | null>(null);
@@ -379,6 +404,7 @@ const pagination = ref({
 const columns = [
   { name: 'itemNumber', label: 'Item Number', field: 'itemNumber', align: 'left' as const },
   { name: 'name', label: 'Product', field: 'name', align: 'left' as const },
+  { name: 'description', label: 'Description', field: 'description', align: 'left' as const },
   { name: 'category', label: 'Category', field: 'category', align: 'left' as const },
   {
     name: 'previousPrice',
@@ -392,12 +418,16 @@ const columns = [
   { name: 'actions', label: 'Actions', field: 'actions', align: 'right' as const },
 ];
 const visibleColumns = computed(() => {
-  if ($q.screen.lt.sm) return ['name', 'currentPrice', 'actions'];
-  if ($q.screen.lt.md) return ['name', 'currentPrice', 'isAvailable', 'actions'];
-  if ($q.screen.lt.lg) {
-    return ['itemNumber', 'name', 'category', 'currentPrice', 'isAvailable', 'actions'];
+  let visible: string[];
+  if ($q.screen.lt.sm) visible = ['name', 'description', 'currentPrice', 'actions'];
+  else if ($q.screen.lt.md) {
+    visible = ['name', 'description', 'currentPrice', 'isAvailable', 'actions'];
+  } else if ($q.screen.lt.lg) {
+    visible = ['itemNumber', 'name', 'category', 'currentPrice', 'isAvailable', 'actions'];
+  } else {
+    visible = columns.map((column) => column.name);
   }
-  return columns.map((column) => column.name);
+  return showDescriptions.value ? visible : visible.filter((column) => column !== 'description');
 });
 
 function stickerUrl(sticker: string) {
@@ -427,6 +457,7 @@ function priceRule(value: string) {
 }
 function openForm(product?: Product) {
   editing.value = product || null;
+  showDescriptionInput.value = Boolean(product?.description?.trim());
   Object.assign(
     form,
     product
@@ -440,6 +471,10 @@ function openForm(product?: Product) {
       : { name: '', categoryId: '', description: '', currentPrice: '', isAvailable: true },
   );
   formOpen.value = true;
+}
+function setDescriptionInputEnabled(enabled: boolean) {
+  showDescriptionInput.value = enabled;
+  if (!enabled) form.description = '';
 }
 async function saveProduct() {
   if (submittingSave.value) return;

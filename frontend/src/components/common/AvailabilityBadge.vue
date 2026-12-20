@@ -1,5 +1,8 @@
 <template>
-  <q-badge :color="available ? 'positive' : 'grey-5'" :label="available ? 'Available' : 'Unavailable'" />
+  <q-badge
+    :color="available ? 'positive' : 'negative'"
+    :label="available ? 'Available' : 'Unavailable'"
+  />
 </template>
 
 <script setup lang="ts">

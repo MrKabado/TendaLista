@@ -123,7 +123,18 @@ export default defineConfig((ctx) => {
 
     // https://v2.quasar.dev/quasar-cli-vite/quasar-config-file#framework
     framework: {
-      config: {},
+      config: {
+        brand: {
+          primary: '#166534',
+          secondary: '#475569',
+          accent: '#B54708',
+          dark: '#1F2937',
+          positive: '#177A3D',
+          negative: '#B42318',
+          info: '#075985',
+          warning: '#854D0E',
+        },
+      },
 
       // iconSet: 'material-icons', // Quasar icon set
       // lang: 'en-US', // Quasar language pack

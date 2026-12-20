@@ -2,7 +2,7 @@
   <q-page class="q-pa-md q-pa-lg-lg">
     <div class="row items-center justify-between q-mb-md">
       <div>
-        <div class="text-h5 text-weight-bold">Categories</div>
+        <div class="text-h5 text-weight-bold admin-page-title">Categories</div>
         <div class="page-description">Organize the products in your store.</div>
       </div>
       <q-btn unelevated color="primary" icon="add" label="Add Category" @click="openForm()" />
@@ -11,14 +11,20 @@
       <q-spinner-dots size="48px" color="primary" />
     </div>
     <q-banner v-else-if="error" class="bg-negative text-white q-mb-md">{{ error }}</q-banner>
-    <q-card v-else flat bordered>
+    <q-card v-else flat bordered class="admin-list-card">
       <q-table
+        class="admin-list-table admin-list-table--categories"
         :rows="categories"
         :columns="columns"
         :visible-columns="visibleColumns"
         row-key="id"
         flat
+        :pagination="pagination"
+        :rows-per-page-options="[10, 25, 50]"
       >
+        <template #top-right>
+          <q-toggle v-model="showDescriptions" dense label="Show descriptions" />
+        </template>
         <template #body-cell-sticker="props">
           <q-td :props="props">
             <img :src="stickerUrl(props.row.sticker)" class="category-preview" alt="" />
@@ -146,6 +152,8 @@ const formOpen = ref(false);
 const submittingSave = ref(false);
 const deleteCategoryId = ref('');
 const editing = ref<Category | null>(null);
+const showDescriptions = ref(false);
+const pagination = ref({ page: 1, rowsPerPage: 10 });
 const form = reactive({ name: '', description: '', sticker: 'others' });
 const stickerOptions = [
   'beverages',
@@ -169,9 +177,12 @@ const columns = [
   { name: 'productCount', label: 'Products', field: 'productCount', align: 'center' as const },
   { name: 'actions', label: 'Actions', field: 'actions', align: 'right' as const },
 ];
-const visibleColumns = computed(() =>
-  $q.screen.lt.sm ? ['name', 'productCount', 'actions'] : columns.map((column) => column.name),
-);
+const visibleColumns = computed(() => {
+  const visible = $q.screen.lt.sm
+    ? ['name', 'description', 'productCount', 'actions']
+    : columns.map((column) => column.name);
+  return showDescriptions.value ? visible : visible.filter((column) => column !== 'description');
+});
 function openForm(category?: Category) {
   editing.value = category || null;
   Object.assign(form, category || { name: '', description: '', sticker: 'others' });

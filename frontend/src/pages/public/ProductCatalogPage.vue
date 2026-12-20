@@ -1,5 +1,5 @@
 <template>
-  <q-page class="catalog-page">
+  <q-page class="catalog-page catalog-page--contained">
     <div class="catalog-header q-mb-md">
       <div>
         <div class="catalog-kicker">Store catalog</div>
@@ -32,89 +32,94 @@
       />
     </div>
 
-    <div v-if="loading" class="row justify-center q-py-xl">
-      <div class="column items-center q-gutter-sm">
+    <section class="catalog-results" aria-label="Product list">
+      <div
+        v-if="loading"
+        class="catalog-result-state column items-center justify-center q-gutter-sm"
+      >
         <q-spinner-dots size="40px" color="primary" />
-        <span class="text-caption text-grey-7">Loading products...</span>
+        <span class="text-body2 text-grey-8">Loading products...</span>
       </div>
-    </div>
-    <q-banner v-else-if="error" class="bg-negative text-white q-mb-md">
-      {{ error }}
-      <template #action>
-        <q-btn flat color="white" label="Retry" @click="loadCatalog" />
+      <q-banner v-else-if="error" class="bg-negative text-white">
+        {{ error }}
+        <template #action>
+          <q-btn flat color="white" label="Retry" @click="loadCatalog" />
+        </template>
+      </q-banner>
+      <q-card
+        v-else-if="filteredProducts.length === 0"
+        flat
+        bordered
+        class="empty-state catalog-empty-state text-center"
+      >
+        <q-icon name="inventory_2" size="48px" color="grey-7" />
+        <div class="text-h6 q-mt-sm">No products found</div>
+        <div class="text-body2 text-grey-8">Try another search or category.</div>
+      </q-card>
+      <template v-else>
+        <div class="catalog-list-container">
+          <q-card flat bordered class="catalog-table gt-xs">
+            <q-table
+              :rows="filteredProducts"
+              :columns="columns"
+              row-key="id"
+              flat
+              hide-bottom
+              :pagination="{ rowsPerPage: 0 }"
+            >
+              <template #body-cell-name="props">
+                <q-td :props="props" class="catalog-name-cell">
+                  <span class="catalog-product-name">{{ props.row.name }}</span>
+                </q-td>
+              </template>
+              <template #body-cell-category="props">
+                <q-td :props="props">{{ props.row.category.name }}</q-td>
+              </template>
+              <template #body-cell-price="props">
+                <q-td :props="props" class="text-right">
+                  <span class="catalog-price">₱{{ props.row.currentPrice }}</span>
+                </q-td>
+              </template>
+              <template #body-cell-availability="props">
+                <q-td :props="props" class="text-center">
+                  <AvailabilityBadge :available="props.row.isAvailable" />
+                </q-td>
+              </template>
+            </q-table>
+          </q-card>
+          <q-card flat bordered class="catalog-mobile-list lt-sm">
+            <q-list separator>
+              <q-item
+                v-for="product in filteredProducts"
+                :key="product.id"
+                class="catalog-mobile-item"
+              >
+                <q-item-section>
+                  <q-item-label class="catalog-product-name">{{ product.name }}</q-item-label>
+                  <q-item-label caption>{{ product.category.name }}</q-item-label>
+                  <div class="row items-center justify-between q-mt-sm">
+                    <span class="catalog-price">₱{{ product.currentPrice }}</span>
+                    <AvailabilityBadge :available="product.isAvailable" />
+                  </div>
+                </q-item-section>
+              </q-item>
+            </q-list>
+          </q-card>
+        </div>
+        <div class="catalog-list-footer">
+          <span class="catalog-list-range">{{ productRangeLabel }}</span>
+          <q-pagination
+            v-if="pagination.totalPages > 1"
+            v-model="pagination.page"
+            :max="pagination.totalPages"
+            :max-pages="5"
+            direction-links
+            boundary-links
+            @update:model-value="loadCatalog"
+          />
+        </div>
       </template>
-    </q-banner>
-    <q-card
-      v-else-if="filteredProducts.length === 0"
-      flat
-      bordered
-      class="empty-state text-center q-pa-xl"
-    >
-      <q-icon name="inventory_2" size="56px" color="grey-5" />
-      <div class="text-h6 q-mt-sm">No products found</div>
-      <div class="text-caption text-grey-7">Try another search or category.</div>
-    </q-card>
-    <template v-else>
-      <q-card flat bordered class="catalog-table gt-xs">
-        <q-table
-          :rows="filteredProducts"
-          :columns="columns"
-          row-key="id"
-          flat
-          hide-bottom
-          :pagination="{ rowsPerPage: 0 }"
-        >
-          <template #body-cell-name="props">
-            <q-td :props="props" class="catalog-name-cell">
-              <span class="catalog-product-name">{{ props.row.name }}</span>
-            </q-td>
-          </template>
-          <template #body-cell-category="props">
-            <q-td :props="props">{{ props.row.category.name }}</q-td>
-          </template>
-          <template #body-cell-price="props">
-            <q-td :props="props" class="text-right">
-              <span class="catalog-price">₱{{ props.row.currentPrice }}</span>
-            </q-td>
-          </template>
-          <template #body-cell-availability="props">
-            <q-td :props="props" class="text-center">
-              <AvailabilityBadge :available="props.row.isAvailable" />
-            </q-td>
-          </template>
-        </q-table>
-      </q-card>
-      <q-card flat bordered class="catalog-mobile-list lt-sm">
-        <q-list separator>
-          <q-item v-for="product in filteredProducts" :key="product.id" class="catalog-mobile-item">
-            <q-item-section>
-              <q-item-label class="catalog-product-name">{{ product.name }}</q-item-label>
-              <q-item-label caption>{{ product.category.name }}</q-item-label>
-              <div class="row items-center justify-between q-mt-sm">
-                <span class="catalog-price">₱{{ product.currentPrice }}</span>
-                <AvailabilityBadge :available="product.isAvailable" />
-              </div>
-            </q-item-section>
-          </q-item>
-        </q-list>
-      </q-card>
-    </template>
-    <div v-if="pagination.totalPages > 1" class="row justify-center q-mt-md">
-      <q-pagination
-        v-model="pagination.page"
-        :max="pagination.totalPages"
-        :max-pages="5"
-        direction-links
-        boundary-links
-        @update:model-value="loadCatalog"
-      />
-    </div>
-    <div
-      v-if="!loading && !error && pagination.total > 0"
-      class="text-caption text-grey-7 q-mt-sm text-center"
-    >
-      {{ pagination.total }} {{ pagination.total === 1 ? 'product' : 'products' }}
-    </div>
+    </section>
 
     <section v-if="!isNativeApp" id="download-app" class="app-download-section">
       <q-card flat bordered class="app-download-card">
@@ -161,7 +166,14 @@ const isNativeApp = Platform.is.capacitor;
 const androidAppUrl = import.meta.env.DEV
   ? 'https://tenda-lista.vercel.app/downloads/tendalista.apk'
   : '/downloads/tendalista.apk';
-const pagination = ref({ page: 1, limit: 20, total: 0, totalPages: 1 });
+const pagination = ref({ page: 1, limit: 10, total: 0, totalPages: 1 });
+const productRangeLabel = computed(() => {
+  const { page, limit, total } = pagination.value;
+  if (!total) return 'No products';
+  const firstProduct = (page - 1) * limit + 1;
+  const lastProduct = Math.min(page * limit, total);
+  return `Showing ${firstProduct}–${lastProduct} of ${total} products`;
+});
 const columns = [
   { name: 'name', label: 'Product', field: 'name', align: 'left' as const },
   {
