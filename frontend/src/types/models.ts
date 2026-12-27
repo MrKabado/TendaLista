@@ -30,6 +30,11 @@ export interface Product {
   updatedAt: string;
 }
 
+export interface ProductListVersion {
+  version: number;
+  updatedAt: string;
+}
+
 export interface StoreSettings {
   id?: number;
   storeName: string;

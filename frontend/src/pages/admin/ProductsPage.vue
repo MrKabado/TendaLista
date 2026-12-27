@@ -345,26 +345,25 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { useQuasar } from 'quasar';
+import { useQuery, useQueryClient } from '@tanstack/vue-query';
 import { toast } from 'vue-sonner';
 import AvailabilityBadge from '@/components/common/AvailabilityBadge.vue';
-import { productService } from '@/services/product.service';
+import { productService, type ProductListParams } from '@/services/product.service';
 import { categoryService } from '@/services/category.service';
-import type { Category, Product } from '@/types/models';
+import { queryKeys } from '@/services/query-keys';
+import type { Product } from '@/types/models';
 
 const $q = useQuasar();
-const products = ref<Product[]>([]);
-const categories = ref<Category[]>([]);
-const loading = ref(true);
-const loaded = ref(false);
-const error = ref('');
+const queryClient = useQueryClient();
 const submittingAvailability = ref(false);
 const availabilityProductId = ref('');
 const deleteProductId = ref('');
 const submittingSave = ref(false);
 const submittingPrice = ref(false);
 const search = ref('');
+const debouncedSearch = ref('');
 const categoryFilter = ref<string | null>(null);
 const availabilityFilter = ref<string>('all');
 const showDescriptions = ref(false);
@@ -383,6 +382,52 @@ const form = reactive({
   currentPrice: '',
   isAvailable: true,
 });
+const pagination = ref({
+  sortBy: 'createdAt',
+  descending: true,
+  page: 1,
+  rowsPerPage: 10,
+  rowsNumber: 0,
+});
+const queryParams = computed<ProductListParams>(() => ({
+  page: pagination.value.page,
+  limit: pagination.value.rowsPerPage,
+  sort: 'createdAt',
+  order: 'desc',
+  ...(debouncedSearch.value ? { search: debouncedSearch.value } : {}),
+  ...(categoryFilter.value ? { categoryId: categoryFilter.value } : {}),
+  ...(availabilityFilter.value !== 'all'
+    ? { isAvailable: availabilityFilter.value === 'available' }
+    : {}),
+}));
+const productQuery = useQuery({
+  queryKey: computed(() => queryKeys.adminProducts(queryParams.value)),
+  queryFn: ({ queryKey }) => productService.list(queryKey[2]),
+  staleTime: 5 * 60 * 1000,
+});
+const categoriesQuery = useQuery({
+  queryKey: queryKeys.categories(),
+  queryFn: () => categoryService.list(),
+  staleTime: 30 * 60 * 1000,
+});
+const products = computed(() => productQuery.data.value?.data ?? []);
+const categories = computed(() => categoriesQuery.data.value ?? []);
+const loading = computed(() => productQuery.isFetching.value);
+const loaded = computed(() => productQuery.data.value !== undefined);
+const error = computed(() =>
+  productQuery.isError.value && !productQuery.data.value
+    ? getErrorMessage(productQuery.error.value, 'Unable to load products')
+    : '',
+);
+watch(productQuery.data, (result) => {
+  if (!result) return;
+  pagination.value = {
+    ...pagination.value,
+    page: result.pagination.page,
+    rowsPerPage: result.pagination.limit,
+    rowsNumber: result.pagination.total,
+  };
+});
 
 const categoryOptions = computed(() => [
   { label: 'All categories', value: null },
@@ -394,13 +439,6 @@ const availabilityOptions = [
   { label: 'Unavailable', value: 'unavailable' },
 ];
 const filteredProducts = computed(() => products.value);
-const pagination = ref({
-  sortBy: 'createdAt',
-  descending: true,
-  page: 1,
-  rowsPerPage: 10,
-  rowsNumber: 0,
-});
 const columns = [
   { name: 'itemNumber', label: 'Item Number', field: 'itemNumber', align: 'left' as const },
   { name: 'name', label: 'Product', field: 'name', align: 'left' as const },
@@ -495,7 +533,7 @@ async function saveProduct() {
         isAvailable: form.isAvailable,
       });
     }
-    await loadProducts();
+    await invalidateProductData();
     formOpen.value = false;
     toast.success('Product saved');
   } catch (requestError) {
@@ -526,7 +564,7 @@ async function savePrice() {
       priceProduct.value.id,
       Number(newPrice.value).toFixed(2),
     );
-    await loadProducts();
+    await invalidateProductData();
     priceOpen.value = false;
     toast.success(`Price updated to ₱${updated.currentPrice}`);
   } catch (requestError) {
@@ -552,7 +590,7 @@ function toggleAvailability(product: Product) {
       availabilityProductId.value = product.id;
       try {
         await productService.updateAvailability(product.id, !product.isAvailable);
-        await loadProducts();
+        await invalidateProductData();
       } catch (requestError) {
         toast.error(getErrorMessage(requestError, 'Unable to update availability'));
       } finally {
@@ -575,7 +613,7 @@ function confirmDelete(product: Product) {
       deleteProductId.value = product.id;
       try {
         await productService.delete(product.id);
-        await loadProducts();
+        await invalidateProductData();
         toast.success('Product deleted');
       } catch (requestError) {
         toast.error(getErrorMessage(requestError, 'Unable to delete product'));
@@ -584,47 +622,6 @@ function confirmDelete(product: Product) {
       }
     })();
   });
-}
-async function loadProducts(
-  page = pagination.value.page,
-  rowsPerPage = pagination.value.rowsPerPage,
-) {
-  loading.value = true;
-  error.value = '';
-  try {
-    const params: {
-      search?: string;
-      categoryId?: string;
-      isAvailable?: boolean;
-      page: number;
-      limit: number;
-      sort: 'createdAt';
-      order: 'desc';
-    } = {
-      page,
-      limit: rowsPerPage,
-      sort: 'createdAt',
-      order: 'desc',
-    };
-    if (search.value) params.search = search.value;
-    if (categoryFilter.value) params.categoryId = categoryFilter.value;
-    if (availabilityFilter.value !== 'all') {
-      params.isAvailable = availabilityFilter.value === 'available';
-    }
-    const result = await productService.list(params);
-    products.value = result.data;
-    pagination.value = {
-      ...pagination.value,
-      page: result.pagination.page,
-      rowsPerPage: result.pagination.limit,
-      rowsNumber: result.pagination.total,
-    };
-  } catch (requestError) {
-    error.value = getErrorMessage(requestError, 'Unable to load products');
-  } finally {
-    loading.value = false;
-    loaded.value = true;
-  }
 }
 function onTableRequest(request: {
   pagination: {
@@ -640,7 +637,6 @@ function onTableRequest(request: {
     ...request.pagination,
     rowsNumber: request.pagination.rowsNumber ?? pagination.value.rowsNumber,
   };
-  void loadProducts(request.pagination.page, request.pagination.rowsPerPage);
 }
 function getErrorMessage(requestError: unknown, fallback: string) {
   if (typeof requestError === 'object' && requestError !== null && 'response' in requestError) {
@@ -653,24 +649,22 @@ let searchTimer: ReturnType<typeof setTimeout> | undefined;
 watch(search, () => {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(() => {
+    debouncedSearch.value = search.value;
     pagination.value.page = 1;
-    void loadProducts(1);
   }, 300);
 });
 watch(categoryFilter, () => {
   pagination.value.page = 1;
-  void loadProducts(1);
 });
 watch(availabilityFilter, () => {
   pagination.value.page = 1;
-  void loadProducts(1);
 });
-onMounted(async () => {
-  try {
-    categories.value = await categoryService.list();
-  } catch {
-    toast.error('Unable to load categories');
-  }
-  await loadProducts(1);
-});
+
+async function invalidateProductData() {
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: ['products', 'admin'] }),
+    queryClient.invalidateQueries({ queryKey: ['categories', 'list'] }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.dashboardSummary }),
+  ]);
+}
 </script>

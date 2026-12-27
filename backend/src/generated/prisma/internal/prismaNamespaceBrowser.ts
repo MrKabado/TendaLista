@@ -54,6 +54,7 @@ export const ModelName = {
   User: 'User',
   Category: 'Category',
   Product: 'Product',
+  ProductListVersion: 'ProductListVersion',
   StoreSettings: 'StoreSettings',
   RevokedToken: 'RevokedToken'
 } as const
@@ -113,6 +114,15 @@ export const ProductScalarFieldEnum = {
 } as const
 
 export type ProductScalarFieldEnum = (typeof ProductScalarFieldEnum)[keyof typeof ProductScalarFieldEnum]
+
+
+export const ProductListVersionScalarFieldEnum = {
+  id: 'id',
+  version: 'version',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ProductListVersionScalarFieldEnum = (typeof ProductListVersionScalarFieldEnum)[keyof typeof ProductListVersionScalarFieldEnum]
 
 
 export const StoreSettingsScalarFieldEnum = {

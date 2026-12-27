@@ -16,8 +16,13 @@
     "postinstall": "quasar prepare --silent"
   },
   "dependencies": {
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.6.3",
     "@quasar/extras": "^2.1.0",
+    "@tanstack/query-persist-client-core": "^5.108.11",
+    "@tanstack/vue-query": "^5.108.11",
     "axios": "^1.22.0",
+    "idb-keyval": "^6.3.0",
     "pinia": "^4.0.2",
     "quasar": "^2.36.0",
     "sonner": "^2.0.8",

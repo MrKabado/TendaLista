@@ -31,16 +31,33 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue';
+import { reactive, ref, watch } from 'vue';
+import { useQuery, useQueryClient } from '@tanstack/vue-query';
 import { toast } from 'vue-sonner';
 import { settingsService } from '@/services/settings.service';
+import { queryKeys } from '@/services/query-keys';
 
 const loading = ref(false);
+const queryClient = useQueryClient();
+const settingsQuery = useQuery({
+  queryKey: queryKeys.storeSettings,
+  queryFn: () => settingsService.get(),
+  staleTime: 30 * 60 * 1000,
+});
 const form = reactive({ storeName: '', description: '', contactNumber: '', address: '' });
+watch(
+  settingsQuery.data,
+  (settings) => {
+    if (settings) Object.assign(form, settings);
+  },
+  { immediate: true },
+);
 async function save() {
   loading.value = true;
   try {
-    Object.assign(form, await settingsService.update(form));
+    const updated = await settingsService.update(form);
+    queryClient.setQueryData(queryKeys.storeSettings, updated);
+    Object.assign(form, updated);
     toast.success('Store settings saved');
   } catch (requestError) {
     toast.error(getErrorMessage(requestError, 'Unable to save store settings'));
@@ -48,13 +65,6 @@ async function save() {
     loading.value = false;
   }
 }
-onMounted(async () => {
-  try {
-    Object.assign(form, await settingsService.get());
-  } catch (requestError) {
-    toast.error(getErrorMessage(requestError, 'Unable to load store settings'));
-  }
-});
 
 function getErrorMessage(requestError: unknown, fallback: string) {
   if (typeof requestError === 'object' && requestError !== null && 'response' in requestError) {

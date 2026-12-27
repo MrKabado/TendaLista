@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { z } from "zod";
 import { productService } from "../services/product.service.js";
+import { productVersionService } from "../services/product-version.service.js";
 import { success } from "../utils/api-response.js";
 
 const listQuerySchema = z.object({
@@ -18,6 +19,14 @@ function param(value: string | string[]): string {
 }
 
 export const productController = {
+  async version(_req: Request, res: Response) {
+    const version = await productVersionService.get();
+    res.setHeader("Cache-Control", "no-store");
+    return success(res, 200, "Product list version retrieved successfully", {
+      version: version.version,
+      updatedAt: version.updatedAt,
+    });
+  },
   async list(req: Request, res: Response) {
     const query = listQuerySchema.parse(req.query);
     const result = await productService.list({

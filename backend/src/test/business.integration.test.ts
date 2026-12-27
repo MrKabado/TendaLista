@@ -10,6 +10,16 @@ describe("TendaLista business rules", () => {
   let productId: string;
   const suffix = Date.now();
 
+  async function getProductVersion() {
+    const response = await request(app).get("/api/products/version");
+    expect(response.status).toBe(200);
+    expect(response.body.data).toMatchObject({
+      version: expect.any(Number),
+      updatedAt: expect.any(String),
+    });
+    return response.body.data.version as number;
+  }
+
   beforeAll(async () => {
     const login = await request(app).post("/api/auth/login").send({
       email: "ignored@example.com",
@@ -50,9 +60,18 @@ describe("TendaLista business rules", () => {
       });
     expect(created.status).toBe(201);
     categoryId = created.body.data.id;
+
+    const versionBeforeCategoryUpdate = await getProductVersion();
+    const updated = await request(app)
+      .put(`/api/categories/${categoryId}`)
+      .set("Authorization", `Bearer ${token}`)
+      .send({ description: "Updated category details" });
+    expect(updated.status).toBe(200);
+    expect(await getProductVersion()).toBe(versionBeforeCategoryUpdate + 1);
   });
 
   it("creates a product and moves old price to previousPrice", async () => {
+    const initialVersion = await getProductVersion();
     const created = await request(app)
       .post("/api/products")
       .set("Authorization", `Bearer ${token}`)
@@ -64,7 +83,17 @@ describe("TendaLista business rules", () => {
       });
     expect(created.status).toBe(201);
     productId = created.body.data.id;
+    expect(await getProductVersion()).toBe(initialVersion + 1);
 
+    const beforeDetailsUpdate = await getProductVersion();
+    const detailsUpdate = await request(app)
+      .put(`/api/products/${productId}`)
+      .set("Authorization", `Bearer ${token}`)
+      .send({ description: "Updated integration test description" });
+    expect(detailsUpdate.status).toBe(200);
+    expect(await getProductVersion()).toBe(beforeDetailsUpdate + 1);
+
+    const beforePriceUpdate = await getProductVersion();
     const changed = await request(app)
       .patch(`/api/products/${productId}/price`)
       .set("Authorization", `Bearer ${token}`)
@@ -72,23 +101,28 @@ describe("TendaLista business rules", () => {
     expect(changed.status).toBe(200);
     expect(changed.body.data.previousPrice).toBe("10.5");
     expect(changed.body.data.currentPrice).toBe("12.75");
+    expect(await getProductVersion()).toBe(beforePriceUpdate + 1);
   });
 
   it("does not change previousPrice for an unchanged price", async () => {
+    const versionBefore = await getProductVersion();
     const unchanged = await request(app)
       .patch(`/api/products/${productId}/price`)
       .set("Authorization", `Bearer ${token}`)
       .send({ currentPrice: "12.75" });
     expect(unchanged.status).toBe(200);
     expect(unchanged.body.data.previousPrice).toBe("10.5");
+    expect(await getProductVersion()).toBe(versionBefore);
   });
 
   it("includes unavailable products in unfiltered listings", async () => {
+    const versionBefore = await getProductVersion();
     const unavailable = await request(app)
       .patch(`/api/products/${productId}/availability`)
       .set("Authorization", `Bearer ${token}`)
       .send({ isAvailable: false });
     expect(unavailable.status).toBe(200);
+    expect(await getProductVersion()).toBe(versionBefore + 1);
 
     const allProducts = await request(app)
       .get("/api/products")
@@ -108,6 +142,16 @@ describe("TendaLista business rules", () => {
       .delete(`/api/categories/${categoryId}`)
       .set("Authorization", `Bearer ${token}`);
     expect(deleted.status).toBe(409);
+  });
+
+  it("increments the product version when a product is deleted", async () => {
+    const versionBefore = await getProductVersion();
+    const deleted = await request(app)
+      .delete(`/api/products/${productId}`)
+      .set("Authorization", `Bearer ${token}`);
+    expect(deleted.status).toBe(200);
+    expect(await getProductVersion()).toBe(versionBefore + 1);
+    productId = "";
   });
 
   it("revokes the token on logout", async () => {

@@ -1,6 +1,7 @@
 import { prisma } from "../config/database.js";
 import { HttpError } from "../middlewares/error.middleware.js";
 import type { Prisma } from "../generated/prisma/client.js";
+import { incrementProductListVersion } from "./product-version.service.js";
 
 const productInclude = { category: true } as const;
 
@@ -76,7 +77,7 @@ export const productService = {
       });
       if (!category) throw new HttpError(404, "Category not found");
       const itemNumber = await generateItemNumber(tx);
-      return tx.product.create({
+      const product = await tx.product.create({
         data: {
           itemNumber,
           name: data.name,
@@ -87,31 +88,50 @@ export const productService = {
         },
         include: productInclude,
       });
+      await incrementProductListVersion(tx);
+      return product;
     });
   },
   async update(
     id: string,
     data: { name?: string; description?: string | null; categoryId?: string },
   ) {
-    await this.get(id);
-    if (data.categoryId) {
-      const category = await prisma.category.findUnique({
-        where: { id: data.categoryId },
+    return prisma.$transaction(async (tx) => {
+      const current = await tx.product.findUnique({ where: { id } });
+      if (!current) throw new HttpError(404, "Product not found");
+      if (data.categoryId) {
+        const category = await tx.category.findUnique({
+          where: { id: data.categoryId },
+        });
+        if (!category) throw new HttpError(404, "Category not found");
+      }
+      const changed =
+        (data.name !== undefined && data.name !== current.name) ||
+        (data.description !== undefined &&
+          data.description !== current.description) ||
+        (data.categoryId !== undefined &&
+          data.categoryId !== current.categoryId);
+      if (!changed) {
+        return tx.product.findUniqueOrThrow({
+          where: { id },
+          include: productInclude,
+        });
+      }
+      const product = await tx.product.update({
+        where: { id },
+        data: {
+          ...(data.name !== undefined ? { name: data.name } : {}),
+          ...(data.description !== undefined
+            ? { description: data.description }
+            : {}),
+          ...(data.categoryId !== undefined
+            ? { categoryId: data.categoryId }
+            : {}),
+        },
+        include: productInclude,
       });
-      if (!category) throw new HttpError(404, "Category not found");
-    }
-    return prisma.product.update({
-      where: { id },
-      data: {
-        ...(data.name !== undefined ? { name: data.name } : {}),
-        ...(data.description !== undefined
-          ? { description: data.description }
-          : {}),
-        ...(data.categoryId !== undefined
-          ? { categoryId: data.categoryId }
-          : {}),
-      },
-      include: productInclude,
+      await incrementProductListVersion(tx);
+      return product;
     });
   },
   async updatePrice(id: string, currentPrice: string) {
@@ -127,23 +147,40 @@ export const productService = {
           include: productInclude,
         });
       }
-      return tx.product.update({
+      const updated = await tx.product.update({
         where: { id },
         data: { previousPrice: product.currentPrice, currentPrice },
         include: productInclude,
       });
+      await incrementProductListVersion(tx);
+      return updated;
     });
   },
   async updateAvailability(id: string, isAvailable: boolean) {
-    await this.get(id);
-    return prisma.product.update({
-      where: { id },
-      data: { isAvailable },
-      include: productInclude,
+    return prisma.$transaction(async (tx) => {
+      const current = await tx.product.findUnique({ where: { id } });
+      if (!current) throw new HttpError(404, "Product not found");
+      if (current.isAvailable === isAvailable) {
+        return tx.product.findUniqueOrThrow({
+          where: { id },
+          include: productInclude,
+        });
+      }
+      const product = await tx.product.update({
+        where: { id },
+        data: { isAvailable },
+        include: productInclude,
+      });
+      await incrementProductListVersion(tx);
+      return product;
     });
   },
   async delete(id: string) {
-    await this.get(id);
-    await prisma.product.delete({ where: { id } });
+    await prisma.$transaction(async (tx) => {
+      const current = await tx.product.findUnique({ where: { id } });
+      if (!current) throw new HttpError(404, "Product not found");
+      await tx.product.delete({ where: { id } });
+      await incrementProductListVersion(tx);
+    });
   },
 };

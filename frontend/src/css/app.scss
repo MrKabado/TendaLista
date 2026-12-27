@@ -1669,3 +1669,50 @@ button:focus-visible {
     display: none;
   }
 }
+
+.q-header {
+  height: auto;
+  min-height: 60px;
+}
+
+.product-update-banner,
+.offline-banner {
+  margin: 0 auto 8px;
+  max-width: 1080px;
+  border: 1px solid #a7d5b2;
+  border-radius: 10px;
+  background: #eaf6ed;
+  color: #174b2b;
+}
+
+.product-update-banner .q-banner__avatar {
+  color: #166534;
+}
+
+.product-update-banner__content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.product-update-banner__content span {
+  color: #315a3d;
+  font-size: 13px;
+}
+
+.offline-banner {
+  border-color: #e6c98a;
+  background: #fff7e5;
+  color: #6d4810;
+}
+
+@media (max-width: 599px) {
+  .product-update-banner,
+  .offline-banner {
+    margin: 0 8px 8px;
+  }
+
+  .product-update-banner .q-banner__actions {
+    padding-top: 0;
+  }
+}

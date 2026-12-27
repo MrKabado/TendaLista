@@ -138,16 +138,28 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { useQuasar } from 'quasar';
+import { useQuery, useQueryClient } from '@tanstack/vue-query';
 import { toast } from 'vue-sonner';
 import { categoryService } from '@/services/category.service';
+import { queryKeys } from '@/services/query-keys';
 import type { Category } from '@/types/models';
 
 const $q = useQuasar();
-const categories = ref<Category[]>([]);
-const loading = ref(true);
-const error = ref('');
+const queryClient = useQueryClient();
+const categoriesQuery = useQuery({
+  queryKey: queryKeys.categories(),
+  queryFn: () => categoryService.list(),
+  staleTime: 30 * 60 * 1000,
+});
+const categories = computed(() => categoriesQuery.data.value ?? []);
+const loading = computed(() => categoriesQuery.isPending.value && !categoriesQuery.data.value);
+const error = computed(() =>
+  categoriesQuery.isError.value && !categoriesQuery.data.value
+    ? getErrorMessage(categoriesQuery.error.value, 'Unable to load categories.')
+    : '',
+);
 const formOpen = ref(false);
 const submittingSave = ref(false);
 const deleteCategoryId = ref('');
@@ -194,7 +206,7 @@ async function save() {
   try {
     if (editing.value) await categoryService.update(editing.value.id, form);
     else await categoryService.create(form);
-    categories.value = await categoryService.list();
+    await invalidateCategoryData();
     formOpen.value = false;
     toast.success('Category saved');
   } catch (requestError) {
@@ -222,7 +234,7 @@ function confirmDelete(category: Category) {
       deleteCategoryId.value = category.id;
       try {
         await categoryService.delete(category.id);
-        categories.value = await categoryService.list();
+        await invalidateCategoryData();
         toast.success('Category deleted');
       } catch (requestError) {
         toast.error(getErrorMessage(requestError, 'Unable to delete category'));
@@ -239,13 +251,11 @@ function getErrorMessage(requestError: unknown, fallback: string) {
   }
   return fallback;
 }
-onMounted(async () => {
-  try {
-    categories.value = await categoryService.list();
-  } catch {
-    error.value = 'Unable to load categories.';
-  } finally {
-    loading.value = false;
-  }
-});
+
+async function invalidateCategoryData() {
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: ['categories', 'list'] }),
+    queryClient.invalidateQueries({ queryKey: ['products', 'admin'] }),
+  ]);
+}
 </script>

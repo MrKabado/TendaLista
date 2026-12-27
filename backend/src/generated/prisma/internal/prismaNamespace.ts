@@ -400,6 +400,7 @@ export const ModelName = {
   User: 'User',
   Category: 'Category',
   Product: 'Product',
+  ProductListVersion: 'ProductListVersion',
   StoreSettings: 'StoreSettings',
   RevokedToken: 'RevokedToken'
 } as const
@@ -417,7 +418,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "category" | "product" | "storeSettings" | "revokedToken"
+    modelProps: "user" | "category" | "product" | "productListVersion" | "storeSettings" | "revokedToken"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -640,6 +641,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.ProductCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.ProductCountAggregateOutputType> | number
+        }
+      }
+    }
+    ProductListVersion: {
+      payload: Prisma.$ProductListVersionPayload<ExtArgs>
+      fields: Prisma.ProductListVersionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ProductListVersionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductListVersionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ProductListVersionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductListVersionPayload>
+        }
+        findFirst: {
+          args: Prisma.ProductListVersionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductListVersionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ProductListVersionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductListVersionPayload>
+        }
+        findMany: {
+          args: Prisma.ProductListVersionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductListVersionPayload>[]
+        }
+        create: {
+          args: Prisma.ProductListVersionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductListVersionPayload>
+        }
+        createMany: {
+          args: Prisma.ProductListVersionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ProductListVersionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductListVersionPayload>[]
+        }
+        delete: {
+          args: Prisma.ProductListVersionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductListVersionPayload>
+        }
+        update: {
+          args: Prisma.ProductListVersionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductListVersionPayload>
+        }
+        deleteMany: {
+          args: Prisma.ProductListVersionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ProductListVersionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ProductListVersionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductListVersionPayload>[]
+        }
+        upsert: {
+          args: Prisma.ProductListVersionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductListVersionPayload>
+        }
+        aggregate: {
+          args: Prisma.ProductListVersionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateProductListVersion>
+        }
+        groupBy: {
+          args: Prisma.ProductListVersionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ProductListVersionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ProductListVersionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ProductListVersionCountAggregateOutputType> | number
         }
       }
     }
@@ -869,6 +944,15 @@ export const ProductScalarFieldEnum = {
 } as const
 
 export type ProductScalarFieldEnum = (typeof ProductScalarFieldEnum)[keyof typeof ProductScalarFieldEnum]
+
+
+export const ProductListVersionScalarFieldEnum = {
+  id: 'id',
+  version: 'version',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ProductListVersionScalarFieldEnum = (typeof ProductListVersionScalarFieldEnum)[keyof typeof ProductListVersionScalarFieldEnum]
 
 
 export const StoreSettingsScalarFieldEnum = {
@@ -1167,6 +1251,7 @@ export type GlobalOmitConfig = {
   user?: Prisma.UserOmit
   category?: Prisma.CategoryOmit
   product?: Prisma.ProductOmit
+  productListVersion?: Prisma.ProductListVersionOmit
   storeSettings?: Prisma.StoreSettingsOmit
   revokedToken?: Prisma.RevokedTokenOmit
 }

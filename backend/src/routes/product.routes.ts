@@ -12,6 +12,7 @@ import { asyncHandler } from "../utils/async-handler.js";
 
 export const productRoutes = Router();
 
+productRoutes.get("/version", asyncHandler(productController.version));
 productRoutes.get("/", asyncHandler(productController.list));
 productRoutes.get(
   "/item/:itemNumber",

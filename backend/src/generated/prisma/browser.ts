@@ -33,6 +33,11 @@ export type Category = Prisma.CategoryModel
  */
 export type Product = Prisma.ProductModel
 /**
+ * Model ProductListVersion
+ *
+ */
+export type ProductListVersion = Prisma.ProductListVersionModel
+/**
  * Model StoreSettings
  * 
  */

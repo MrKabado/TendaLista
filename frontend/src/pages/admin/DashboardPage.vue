@@ -73,18 +73,25 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed } from 'vue';
 import { useQuasar } from 'quasar';
+import { useQuery } from '@tanstack/vue-query';
 import StatCard from '@/components/common/StatCard.vue';
 import AvailabilityBadge from '@/components/common/AvailabilityBadge.vue';
 import { dashboardService } from '@/services/dashboard.service';
-import type { DashboardSummary } from '@/types/models';
-import { toast } from 'vue-sonner';
+import { queryKeys } from '@/services/query-keys';
 
-const summary = ref<DashboardSummary | null>(null);
 const $q = useQuasar();
-const loading = ref(true);
-const error = ref('');
+const summaryQuery = useQuery({
+  queryKey: queryKeys.dashboardSummary,
+  queryFn: () => dashboardService.summary(),
+  staleTime: 2 * 60 * 1000,
+});
+const summary = computed(() => summaryQuery.data.value ?? null);
+const loading = computed(() => summaryQuery.isPending.value && !summaryQuery.data.value);
+const error = computed(() =>
+  summaryQuery.isError.value && !summaryQuery.data.value ? 'Unable to load dashboard data.' : '',
+);
 const columns = [
   { name: 'itemNumber', label: 'Item Number', field: 'itemNumber', align: 'left' as const },
   { name: 'name', label: 'Product', field: 'name', align: 'left' as const },
@@ -96,14 +103,4 @@ const columns = [
 const visibleColumns = computed(() =>
   $q.screen.lt.md ? ['name', 'currentPrice', 'isAvailable'] : columns.map((column) => column.name),
 );
-onMounted(async () => {
-  try {
-    summary.value = await dashboardService.summary();
-  } catch {
-    error.value = 'Unable to load dashboard data.';
-    toast.error(error.value);
-  } finally {
-    loading.value = false;
-  }
-});
 </script>

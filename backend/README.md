@@ -42,6 +42,8 @@ Use the pooled URL for `DATABASE_URL`, the direct URL for `DIRECT_URL`, and set 
 
 The login limiter allows 10 unsuccessful attempts per IP per 15-minute window. Its in-memory counters reset on restart and are not shared across multiple API instances.
 
+Product changes increment the singleton `ProductListVersion` record in the same database transaction as product create, update, price, availability, delete, and category-detail updates. `GET /api/products/version` exposes the current version and update timestamp. The committed migration creates the initial record; deploy it before serving the new endpoint. Render's configured pre-deploy step applies it with `npm run prisma:deploy`.
+
 ## Scripts
 
 - `npm run dev` - development server

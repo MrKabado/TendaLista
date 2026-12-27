@@ -34,20 +34,20 @@
 
     <section class="catalog-results" aria-label="Product list">
       <div
-        v-if="loading"
+        v-if="productQueryIsPending"
         class="catalog-result-state column items-center justify-center q-gutter-sm"
       >
         <q-spinner-dots size="40px" color="primary" />
         <span class="text-body2 text-grey-8">Loading products...</span>
       </div>
-      <q-banner v-else-if="error" class="bg-negative text-white">
-        {{ error }}
+      <q-banner v-else-if="productQueryIsError && !catalogSnapshot" class="bg-negative text-white">
+        {{ productError }}
         <template #action>
-          <q-btn flat color="white" label="Retry" @click="loadCatalog" />
+          <q-btn flat color="white" label="Retry" @click="refetchProducts()" />
         </template>
       </q-banner>
       <q-card
-        v-else-if="filteredProducts.length === 0"
+        v-else-if="catalogProducts.length === 0"
         flat
         bordered
         class="empty-state catalog-empty-state text-center"
@@ -57,10 +57,13 @@
         <div class="text-body2 text-grey-8">Try another search or category.</div>
       </q-card>
       <template v-else>
+        <q-banner v-if="productQueryIsError" class="bg-warning text-dark q-mb-sm" dense>
+          Could not update products. Showing the saved list.
+        </q-banner>
         <div class="catalog-list-container">
           <q-card flat bordered class="catalog-table gt-xs">
             <q-table
-              :rows="filteredProducts"
+              :rows="catalogProducts"
               :columns="columns"
               row-key="id"
               flat
@@ -90,7 +93,7 @@
           <q-card flat bordered class="catalog-mobile-list lt-sm">
             <q-list separator>
               <q-item
-                v-for="product in filteredProducts"
+                v-for="product in catalogProducts"
                 :key="product.id"
                 class="catalog-mobile-item"
               >
@@ -109,13 +112,12 @@
         <div class="catalog-list-footer">
           <span class="catalog-list-range">{{ productRangeLabel }}</span>
           <q-pagination
-            v-if="pagination.totalPages > 1"
+            v-if="totalPages > 1"
             v-model="pagination.page"
-            :max="pagination.totalPages"
+            :max="totalPages"
             :max-pages="5"
             direction-links
             boundary-links
-            @update:model-value="loadCatalog"
           />
         </div>
       </template>
@@ -148,27 +150,74 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { Platform } from 'quasar';
+import { useQuery, useQueryClient } from '@tanstack/vue-query';
 import AvailabilityBadge from '@/components/common/AvailabilityBadge.vue';
 import { catalogService } from '@/services/catalog.service';
-import type { Category, Product } from '@/types/models';
+import type { Product, ProductListVersion } from '@/types/models';
 import { settingsService } from '@/services/settings.service';
+import { queryKeys } from '@/services/query-keys';
+import {
+  initializeCachedProductVersion,
+  recordInitialProductVersion,
+  registerProductRefreshHandler,
+} from '@/services/product-updates.service';
 
 const search = ref('');
 const categoryId = ref('all');
-const categories = ref<Category[]>([]);
-const products = ref<Product[]>([]);
-const loading = ref(true);
-const error = ref('');
-const storeName = ref('TendaLista Store');
+const debouncedSearch = ref('');
+const queryClient = useQueryClient();
+const pagination = reactive({ page: 1, limit: 10 });
 const isNativeApp = Platform.is.capacitor;
+const categoriesQuery = useQuery({
+  queryKey: queryKeys.categories(),
+  queryFn: () => catalogService.listCategories(),
+  staleTime: 30 * 60 * 1000,
+});
+const settingsQuery = useQuery({
+  queryKey: queryKeys.storeSettings,
+  queryFn: () => settingsService.get(),
+  staleTime: 30 * 60 * 1000,
+});
+const categories = computed(() => categoriesQuery.data.value ?? []);
+const storeName = computed(() => settingsQuery.data.value?.storeName ?? 'TendaLista Store');
 const androidAppUrl = import.meta.env.DEV
   ? 'https://tenda-lista.vercel.app/downloads/tendalista.apk'
   : '/downloads/tendalista.apk';
-const pagination = ref({ page: 1, limit: 10, total: 0, totalPages: 1 });
+const catalogParams = computed(() => ({
+  search: debouncedSearch.value,
+  ...(categoryId.value !== 'all' ? { categoryId: categoryId.value } : {}),
+  page: pagination.page,
+  limit: pagination.limit,
+}));
+const {
+  data: productQueryData,
+  error: productQueryError,
+  isError: productQueryIsError,
+  isPending: productQueryIsPending,
+  refetch: refetchProducts,
+} = useQuery({
+  queryKey: computed(() => queryKeys.catalogProducts(catalogParams.value)),
+  queryFn: ({ queryKey }) => fetchCatalogSnapshot(queryKey[2]),
+  staleTime: 5 * 60 * 1000,
+  refetchOnMount: false,
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
+});
+const catalogSnapshot = computed(() => productQueryData.value);
+const catalogProducts = computed<Product[]>(() => catalogSnapshot.value?.data ?? []);
+const totalPages = computed(() => catalogSnapshot.value?.pagination.totalPages ?? 1);
+const productError = computed(() =>
+  getErrorMessage(productQueryError.value, 'Unable to load products.'),
+);
 const productRangeLabel = computed(() => {
-  const { page, limit, total } = pagination.value;
+  const { page, limit, total } = catalogSnapshot.value?.pagination ?? {
+    page: pagination.page,
+    limit: pagination.limit,
+    total: 0,
+    totalPages: 1,
+  };
   if (!total) return 'No products';
   const firstProduct = (page - 1) * limit + 1;
   const lastProduct = Math.min(page * limit, total);
@@ -191,31 +240,30 @@ const categoryOptions = computed(() => [
   ...categories.value.map((category) => ({ label: category.name, value: category.id })),
 ]);
 
-const filteredProducts = computed(() => products.value);
+async function fetchCatalogSnapshot(params: typeof catalogParams.value) {
+  await initializeCachedProductVersion();
+  const snapshot = await catalogService.listProductsSnapshot(params);
+  await recordInitialProductVersion(snapshot.productVersion.version);
+  return snapshot;
+}
 
-async function loadCatalog() {
-  loading.value = true;
-  error.value = '';
-  try {
-    const params: {
-      search: string;
-      categoryId?: string;
-      page: number;
-      limit: number;
-    } = {
-      search: search.value,
-      page: pagination.value.page,
-      limit: pagination.value.limit,
-    };
-    if (categoryId.value !== 'all') params.categoryId = categoryId.value;
-    const result = await catalogService.listProducts(params);
-    products.value = result.data;
-    pagination.value = result.pagination;
-  } catch (requestError) {
-    error.value = getErrorMessage(requestError, 'Unable to load products.');
-  } finally {
-    loading.value = false;
-  }
+async function refreshCurrentProductPage(): Promise<ProductListVersion> {
+  const params = { ...catalogParams.value };
+  await queryClient.invalidateQueries({
+    queryKey: ['products', 'catalog'],
+    refetchType: 'none',
+  });
+  const snapshot = await queryClient.fetchQuery({
+    queryKey: queryKeys.catalogProducts(params),
+    queryFn: () => fetchCatalogSnapshot(params),
+    staleTime: 0,
+  });
+  await queryClient.invalidateQueries({ queryKey: ['categories', 'list'] });
+  queryClient.removeQueries({
+    queryKey: ['products', 'catalog'],
+    type: 'inactive',
+  });
+  return snapshot.productVersion;
 }
 
 function getErrorMessage(requestError: unknown, fallback: string) {
@@ -230,23 +278,20 @@ let searchTimer: ReturnType<typeof setTimeout> | undefined;
 watch(search, () => {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(() => {
-    pagination.value.page = 1;
-    void loadCatalog();
+    debouncedSearch.value = search.value;
+    pagination.page = 1;
   }, 300);
 });
 watch(categoryId, () => {
-  pagination.value.page = 1;
-  void loadCatalog();
+  pagination.page = 1;
 });
 
-onMounted(async () => {
-  try {
-    [categories.value] = await Promise.all([catalogService.listCategories()]);
-    const settings = await settingsService.get();
-    storeName.value = settings.storeName;
-  } catch {
-    // Catalog categories and settings remain usable with defaults.
-  }
-  await loadCatalog();
+let unregisterRefreshHandler: (() => void) | undefined;
+onMounted(() => {
+  unregisterRefreshHandler = registerProductRefreshHandler(refreshCurrentProductPage);
+});
+onUnmounted(() => {
+  clearTimeout(searchTimer);
+  unregisterRefreshHandler?.();
 });
 </script>

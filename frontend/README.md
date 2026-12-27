@@ -27,6 +27,14 @@ To test the local web frontend against a deployed Render API, keep `frontend/.en
 
 `vercel.json` configures the SPA build output, history-mode route fallback, and `npm run build:vercel`. The Vercel build copies `downloads/tendalista.apk` into the static output at `/downloads/tendalista.apk`. The current APK is a debug/testing build, not a production-signed release. Set the Vercel project root directory to `frontend`.
 
+## Cached data and product updates
+
+TanStack Vue Query caches product, category, store-settings, and dashboard responses. The cache is persisted in IndexedDB for up to seven days, shared by the web and Capacitor code, and uses per-data stale times (products 5 minutes, categories/settings 30 minutes, dashboard 2 minutes). Authentication responses are not placed in the query cache.
+
+The public catalog checks the API's product-list version every 45 seconds while active, when the browser returns to the foreground, and on Capacitor app resume. It keeps showing the saved catalog until the customer selects **Refresh Prices**. A failed refresh leaves the existing catalog and update notice intact. IndexedDB is scoped to the website origin on web and to the Android app's WebView storage on device.
+
+Render applies the committed product-version migration with its configured `npm run prisma:deploy` pre-deploy step. For a local Android build after the API migration is available, run `npx quasar build -m capacitor -T android`; use a production signing key for public releases.
+
 ## Commands
 
 - `npm run dev` - start the Quasar development server
